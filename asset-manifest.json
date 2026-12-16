@@ -1,13 +1,13 @@
 {
   "files": {
-    "main.css": "/hb-cookes-pri/static/css/main.567e5efe.css",
-    "main.js": "/hb-cookes-pri/static/js/main.515d48b5.js",
+    "main.css": "/hb-cookes-pri/static/css/main.370489f3.css",
+    "main.js": "/hb-cookes-pri/static/js/main.c2551655.js",
     "index.html": "/hb-cookes-pri/index.html",
-    "main.567e5efe.css.map": "/hb-cookes-pri/static/css/main.567e5efe.css.map",
-    "main.515d48b5.js.map": "/hb-cookes-pri/static/js/main.515d48b5.js.map"
+    "main.370489f3.css.map": "/hb-cookes-pri/static/css/main.370489f3.css.map",
+    "main.c2551655.js.map": "/hb-cookes-pri/static/js/main.c2551655.js.map"
   },
   "entrypoints": [
-    "static/css/main.567e5efe.css",
-    "static/js/main.515d48b5.js"
+    "static/css/main.370489f3.css",
+    "static/js/main.c2551655.js"
   ]
 }

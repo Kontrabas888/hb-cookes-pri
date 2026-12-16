@@ -1,5 +1,16 @@
-<script>
-  if (!location.pathname.startsWith("/web-honey-bunny")) {
-    location.replace("/web-honey-bunny/");
-  }
-</script>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Honey Bunny</title>
+  <script>
+    var base = "/hb-cookes-pri/";
+    var route = location.pathname.startsWith(base)
+      ? location.pathname.slice(base.length)
+      : "";
+    location.replace(base + "?route=" +
+      encodeURIComponent(route + location.search + location.hash));
+  </script>
+</head>
+<body></body>
+</html>
