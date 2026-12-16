@@ -8,85 +8,165 @@ import "./App.css";
 const LAYOUTS = [
   {
     id: "rect1",
+    columns: 1,
+    width: "418px",
+    height: "418px",
     className: "rectangle-style1",
     count: 2,
     label: "Большие Круглые_x11",
   },
   {
     id: "rect2",
+    columns: 2,
+    width: "352px",
+    height: "352px",
     className: "rectangle-style2",
     count: 6,
     label: "Маленькие Круглые_x9",
   },
   {
     id: "rect3",
+    columns: 2,
+    width: "369px",
+    height: "527px",
     className: "rectangle-style3",
     count: 4,
     label: "Прямоугольники_14x10",
   },
   {
     id: "rect4",
+    columns: 2,
+    width: "342px",
+    height: "495px",
     className: "rectangle-style4",
     count: 4,
     label: "Прямоугольники_13x9",
   },
   {
     id: "rect5",
+    columns: 2,
+    width: "276px",
+    height: "276px",
     className: "rectangle-style5",
     count: 6,
     label: "Круглые х7",
   },
   {
     id: "rect6",
+    columns: 3,
+    width: "222px",
+    height: "317px",
     className: "rectangle-style6",
     count: 9,
     label: "Logo_5.7x8",
   },
   {
     id: "rect7",
+    columns: 3,
+    width: "239px",
+    height: "239px",
     className: "rectangle-style7",
     count: 12,
     label: "Круглые х6",
   },
   {
+  id: "rect8",
+    columns: 1,
+    width: "418px",
+    height: "473.733333px",
+  className: "christmas-ornament",
+  count: 2,
+  label: "Рождество 11см",
+  },
+  {
     id: "pasha1",
+    columns: 2,
+    width: "374px",
+    height: "536px",
     className: "rectangle-pasha",
     count: 4,
     label: "Пасха",
   },
   {
     id: "pasha2",
+    columns: 4,
+    width: "155px",
+    height: "204px",
     className: "rectangle-pasha2",
     count: 20,
     label: "Пасха-маленька 5,4x4,1",
   },
   {
     id: "a5",
+    columns: 1,
+    width: "548px",
+    height: "851px",
     className: "rectangle-style8",
     count: 1,
     label: "А5_145x225",
   },
   {
+    id: "square287",
+    columns: 2,
+    width: "287px",
+    height: "287px",
+    className: "square-287",
+    count: 6,
+    label: "Квадрат 287px · углы 10мм",
+  },
+  {
     id: "square118",
+    columns: 2,
+    width: "375px",
+    height: "375px",
     className: "rectangle-square118",
     count: 4,
     label: "Квадрат_95",
   },
   {
   id: "square120",
+    columns: 1,
+    width: "456px",
+    height: "456px",
   className: "square-120",
   count: 2,
   label: "Квадрат_120",
 },
   {
   id: "arch118",
+    columns: 2,
+    width: "310px",
+    height: "388px",
   className: "rectangle-arch118",
   count: 4,
   label: "Арка 102x80",
+  },
+  {
+  id: "paint",
+    columns: 3,
+    width: "195px",
+    height: "195px",
+  className: "paint-circle",
+  count: 15,
+  label: "Палетка 51mm",
 },
 ];
 
+const LAYOUT_STORAGE_KEY = "hb-image-layout-v1";
+
 const App = () => {
+  const [rectangleClass, setRectangleClass] = useState(() => {
+    try {
+      const saved = localStorage.getItem(LAYOUT_STORAGE_KEY);
+      if (LAYOUTS.some(layout => layout.className === saved)) return saved;
+    } catch (error) {
+      console.warn("Не удалось прочитать раскладку", error);
+    }
+    return LAYOUTS[0].className;
+  });
+  const layout = LAYOUTS.find(item => item.className === rectangleClass);
+  const rows = Math.ceil(layout.count / layout.columns);
+
   const {
     images,
     handleToggleBorders,
@@ -97,13 +177,20 @@ const App = () => {
     handleClearLocalStorage,
     handleFlip,
     setImages,
-  } = useImageLogic();
+  } = useImageLogic(layout.count);
 
-  const [rectangleClass, setRectangleClass] = useState("rectangle-style1");
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAYOUT_STORAGE_KEY, rectangleClass);
+    } catch (error) {
+      console.warn("Не удалось сохранить раскладку", error);
+    }
+  }, [rectangleClass]);
 
   // смена раскладки: класс + количество прямоугольников
   const handleSetStyleAndNumber = (style, number) => {
     setRectangleClass(style);
+    setActiveIndex(null);
 
     setImages((prevImages) =>
       Array.from({ length: number }, (_, index) => ({
@@ -262,7 +349,13 @@ const App = () => {
 
   return (
     <div className="page">
-      <div className="container">
+      <div className="container" style={{
+        "--shape-width": layout.width,
+        "--shape-height": layout.height,
+        "--columns": layout.columns,
+        "--rows": rows,
+        "--shape-top-margin": `calc((297mm - 4mm - ${rows} * ${layout.height} - ${rows - 1} * 3px) / ${rows})`,
+      }}>
         {images.map((image, index) => (
           <div
             key={index}

@@ -530,3 +530,121 @@
     box-shadow: none !important; /* чтобы тени не печатались */
   }
 }
+
+.upc-help,
+.upc-catalog {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.upc-help {
+  display: block;
+  margin: 0.25rem 0;
+}
+
+.upc-catalog {
+  padding-left: 1rem;
+  margin: 0.35rem 0;
+}
+
+/* Retail label: product information beside the QR, barcode on its own row. */
+.hb-label-card-retail {
+  padding: 0.6mm 1.4mm 1.4mm;
+  text-align: center;
+}
+
+.hb-label-card-retail .hb-label-header {
+  border-bottom: 1px solid #e6d6ae;
+  padding-bottom: 0.2mm;
+  margin-bottom: 0.35mm;
+}
+
+.hb-label-card-retail .hb-label-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  grid-template-areas:
+    "ingredients ingredients"
+    "storage storage"
+    "dates contacts"
+    "dates origin";
+  align-content: space-evenly;
+  gap: 0.4mm 1.2mm;
+  color: #604609;
+  overflow-wrap: anywhere;
+}
+
+.hb-label-card-retail .hb-label-body-left {
+  display: contents;
+}
+
+.hb-label-card-retail .hb-label-body-left > * {
+  margin: 0;
+  line-height: 1.14;
+}
+
+.hb-label-card-retail .hb-label-ingredients {
+  grid-area: ingredients;
+}
+
+.hb-label-card-retail .hb-label-calories {
+  grid-area: storage;
+  width: auto;
+  text-align: center;
+  padding-bottom: 0.55mm;
+  border-bottom: 1px solid #e6d6ae;
+}
+
+.hb-label-card-retail .hb-label-dates {
+  grid-area: dates;
+}
+
+.hb-label-card-retail .hb-label-contacts {
+  grid-area: contacts;
+}
+
+.hb-label-card-retail .hb-label-retail-origin {
+  grid-area: origin;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5mm;
+}
+
+.hb-label-retail-barcode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  flex: none;
+  align-items: center;
+  column-gap: 1mm;
+  margin-top: 0.25mm;
+}
+
+.hb-label-upc {
+  grid-area: 1 / 2;
+  display: block;
+}
+
+.hb-label-retail-weight {
+  grid-area: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5mm;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hb-label-retail-badge {
+  display: block;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.hb-label-retail-qr {
+  grid-area: 1 / 1;
+  display: block;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: white;
+}

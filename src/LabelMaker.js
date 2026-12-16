@@ -1,3 +1,4 @@
+import UpcA, { isValidUpcA } from "./UpcA";
 import React, { useEffect, useMemo, useState } from "react";
 import "./LabelMaker.css";
 
@@ -46,15 +47,17 @@ const DEFAULT_FONT_SIZES = {
 const WEIGHT_PRESETS = [
   {
     id: "45",
-    label: "45 g (текущая этикетка)",
+    label: "45 г — пряник с рисунком",
     weight: "45g",
+    upc: "627146502689",
     tolerance: "+/-5g",
     calories: "Calories: 151 kcal",
   },
   {
     id: "85",
-    label: "85 g",
+    label: "85 г — пряник-раскраска",
     weight: "85g",
+    upc: "627146502672",
     tolerance: "+/-5g",
     calories: "Calories per 100g: 370 kcal",
   },
@@ -63,6 +66,10 @@ const WEIGHT_PRESETS = [
     label: "Свои значения",
   },
 ];
+
+function normalizeUpcSize(value) {
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
 
 // собрать объект конфига из стейта
 function buildConfigFromState(state) {
@@ -79,11 +86,15 @@ function buildConfigFromState(state) {
     email,
     instagram,
     note,
+    upc,
+    upcSizePercent,
+    upcHeightMM,
     weightPreset,
     weight,
     tolerance,
     origin,
     logoSizeMM,
+    logoUrl,
     count,
     cols,
     labelWidthMM,
@@ -112,11 +123,15 @@ function buildConfigFromState(state) {
     email,
     instagram,
     note,
+    upc,
+    upcSizePercent,
+    upcHeightMM,
     weightPreset,
     weight,
     tolerance,
     origin,
     logoSizeMM,
+    logoUrl,
     count,
     cols,
     labelWidthMM,
@@ -151,7 +166,7 @@ export default function LabelMaker() {
 
   /* --- ДАТЫ --- */
   const [mfgDate, setMfgDate] = useState(
-    () => new Date().toISOString().slice(0, 10)
+    () => formatDate(new Date(), "iso")
   );
   const [shelfLifeDays, setShelfLifeDays] = useState(180);
   const [dateFormat, setDateFormat] = useState("us");
@@ -160,6 +175,9 @@ export default function LabelMaker() {
   const [website, setWebsite] = useState("hb-cookies.com");
   const [email, setEmail] = useState("info@hb-cookies.com");
   const [instagram, setInstagram] = useState("@honey_bunny_canada");
+  const [upc, setUpc] = useState("");
+  const [upcSizePercent, setUpcSizePercent] = useState(0);
+  const [upcHeightMM, setUpcHeightMM] = useState(0);
   const [note, setNote] = useState("‘not for resale’");
 
   /* --- ВЕС / ПРЕСЕТЫ --- */
@@ -182,7 +200,7 @@ export default function LabelMaker() {
   const [originIconSizeMM, setOriginIconSizeMM] = useState(3);
 
   /* --- РАСКЛАДКА / КАЛИБРОВКА --- */
-  const [count, setCount] = useState(15);
+  const [count, setCount] = useState(12);
   const [cols, setCols] = useState(3);
   const [labelWidthMM, setLabelWidthMM] = useState(50);
   const [labelHeightMM, setLabelHeightMM] = useState(66);
@@ -201,14 +219,14 @@ export default function LabelMaker() {
      ========================== */
 
   const mfgDateObj = useMemo(() => {
-    const d = new Date(mfgDate);
+    const d = new Date(mfgDate + "T12:00:00");
     return isNaN(d.getTime()) ? null : d;
   }, [mfgDate]);
 
   const bestBeforeDate = useMemo(() => {
     if (!mfgDateObj) return null;
-    const ms = shelfLifeDays * 24 * 60 * 60 * 1000;
-    const out = new Date(mfgDateObj.getTime() + ms);
+    const out = new Date(mfgDateObj);
+    out.setDate(out.getDate() + Number(shelfLifeDays));
     return isNaN(out.getTime()) ? null : out;
   }, [mfgDateObj, shelfLifeDays]);
 
@@ -246,11 +264,12 @@ export default function LabelMaker() {
       if (raw) {
         const data = JSON.parse(raw);
 
-        if (data.brand) setBrand(data.brand);
-        if (data.subtitle) setSubtitle(data.subtitle);
-        if (data.ingredients) setIngredients(data.ingredients);
-        if (data.calories) setCalories(data.calories);
-        if (data.storage) setStorage(data.storage);
+        if (typeof data.logoUrl === "string") setLogoUrl(data.logoUrl);
+    if (typeof data.brand === "string") setBrand(data.brand);
+        if (typeof data.subtitle === "string") setSubtitle(data.subtitle);
+        if (typeof data.ingredients === "string") setIngredients(data.ingredients);
+        if (typeof data.calories === "string") setCalories(data.calories);
+        if (typeof data.storage === "string") setStorage(data.storage);
 
           setBadgeUrl(data.badgeUrl || DOP_LOGO_URL);
         if (typeof data.badgeSizeMM === "number") setBadgeSizeMM(data.badgeSizeMM);
@@ -260,24 +279,27 @@ export default function LabelMaker() {
           setShelfLifeDays(data.shelfLifeDays);
         if (data.dateFormat) setDateFormat(data.dateFormat);
 
-        if (data.website) setWebsite(data.website);
-        if (data.email) setEmail(data.email);
-        if (data.instagram) setInstagram(data.instagram);
+        if (typeof data.website === "string") setWebsite(data.website);
+        if (typeof data.email === "string") setEmail(data.email);
+        if (typeof data.instagram === "string") setInstagram(data.instagram);
+        setUpc(typeof data.upc === "string" ? data.upc : "");
+        setUpcSizePercent(normalizeUpcSize(data.upcSizePercent));
+    setUpcHeightMM(Number.isFinite(data.upcHeightMM) ? Math.max(0, data.upcHeightMM) : 0);
         if ("note" in data) setNote(data.note); // допускаем и пустую строку
 
         if (data.weightPreset) setWeightPreset(data.weightPreset);
         if (data.weight) setWeight(data.weight);
-        if (data.tolerance) setTolerance(data.tolerance);
-        if (data.origin) setOrigin(data.origin);
+        if (typeof data.tolerance === "string") setTolerance(data.tolerance);
+        if (typeof data.origin === "string") setOrigin(data.origin);
 
-        if (data.originIconUrl) setOriginIconUrl(data.originIconUrl);
+        if (typeof data.originIconUrl === "string") setOriginIconUrl(data.originIconUrl);
         if (typeof data.originIconSizeMM === "number")
           setOriginIconSizeMM(data.originIconSizeMM);
 
         if (typeof data.logoSizeMM === "number")
           setLogoSizeMM(data.logoSizeMM);
 
-        if (typeof data.count === "number") setCount(data.count);
+        if (Number.isFinite(Number(data.count))) setCount(Math.max(1, Math.floor(Number(data.count))));
         if (typeof data.cols === "number") setCols(data.cols);
         if (typeof data.labelWidthMM === "number")
           setLabelWidthMM(data.labelWidthMM);
@@ -320,7 +342,7 @@ export default function LabelMaker() {
      LOCALSTORAGE: СОХРАНЕНИЕ
      ========================== */
 
-  useEffect(() => {
+  const handleSaveSettings = () => {
     const payload = buildConfigFromState({
       brand,
       subtitle,
@@ -334,11 +356,15 @@ export default function LabelMaker() {
       email,
       instagram,
       note,
+      upc,
+      upcSizePercent,
+      upcHeightMM,
       weightPreset,
       weight,
       tolerance,
       origin,
       logoSizeMM,
+      logoUrl,
       count,
       cols,
       labelWidthMM,
@@ -357,40 +383,9 @@ export default function LabelMaker() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (e) {
-      console.warn("Failed to save config", e);
+      window.alert("Не удалось сохранить настройки в браузере.");
     }
-  }, [
-    brand,
-    subtitle,
-    ingredients,
-    calories,
-    storage,
-    mfgDate,
-    shelfLifeDays,
-    dateFormat,
-    website,
-    email,
-    instagram,
-    note,
-    weightPreset,
-    weight,
-    tolerance,
-    origin,
-    logoSizeMM,
-    count,
-    cols,
-    labelWidthMM,
-    labelHeightMM,
-    topOffsetMM,
-    leftOffsetMM,
-    horizontalGapMM,
-    verticalGapMM,
-    badgeUrl,
-    badgeSizeMM,
-    originIconUrl,
-    originIconSizeMM,
-    fontSizes,
-  ]);
+  };
 
   /* ==========================
      ЛОГИКА ПРОФИЛЕЙ
@@ -423,11 +418,15 @@ export default function LabelMaker() {
       email,
       instagram,
       note,
+      upc,
+      upcSizePercent,
+      upcHeightMM,
       weightPreset,
       weight,
       tolerance,
       origin,
       logoSizeMM,
+      logoUrl,
       count,
       cols,
       labelWidthMM,
@@ -461,37 +460,41 @@ export default function LabelMaker() {
     if (!profile) return;
     const cfg = profile.config || {};
 
-    if (cfg.brand) setBrand(cfg.brand);
-    if (cfg.subtitle) setSubtitle(cfg.subtitle);
-    if (cfg.ingredients) setIngredients(cfg.ingredients);
-    if (cfg.calories) setCalories(cfg.calories);
-    if (cfg.storage) setStorage(cfg.storage);
+    if (typeof cfg.logoUrl === "string") setLogoUrl(cfg.logoUrl);
+    if (typeof cfg.brand === "string") setBrand(cfg.brand);
+    if (typeof cfg.subtitle === "string") setSubtitle(cfg.subtitle);
+    if (typeof cfg.ingredients === "string") setIngredients(cfg.ingredients);
+    if (typeof cfg.calories === "string") setCalories(cfg.calories);
+    if (typeof cfg.storage === "string") setStorage(cfg.storage);
 
     if (cfg.mfgDate) setMfgDate(cfg.mfgDate);
     if (typeof cfg.shelfLifeDays === "number")
       setShelfLifeDays(cfg.shelfLifeDays);
     if (cfg.dateFormat) setDateFormat(cfg.dateFormat);
 
-    if (cfg.website) setWebsite(cfg.website);
-    if (cfg.email) setEmail(cfg.email);
-    if (cfg.instagram) setInstagram(cfg.instagram);
+    if (typeof cfg.website === "string") setWebsite(cfg.website);
+    if (typeof cfg.email === "string") setEmail(cfg.email);
+    if (typeof cfg.instagram === "string") setInstagram(cfg.instagram);
+    setUpc(typeof cfg.upc === "string" ? cfg.upc : "");
+    setUpcSizePercent(normalizeUpcSize(cfg.upcSizePercent));
+    setUpcHeightMM(Number.isFinite(cfg.upcHeightMM) ? Math.max(0, cfg.upcHeightMM) : 0);
     if ("note" in cfg) setNote(cfg.note);
 
     if (cfg.weightPreset) setWeightPreset(cfg.weightPreset);
     if (cfg.weight) setWeight(cfg.weight);
-    if (cfg.tolerance) setTolerance(cfg.tolerance);
-    if (cfg.origin) setOrigin(cfg.origin);
+    if (typeof cfg.tolerance === "string") setTolerance(cfg.tolerance);
+    if (typeof cfg.origin === "string") setOrigin(cfg.origin);
 
-    if (cfg.badgeUrl) setBadgeUrl(cfg.badgeUrl);
+    if (typeof cfg.badgeUrl === "string") setBadgeUrl(cfg.badgeUrl);
     if (typeof cfg.badgeSizeMM === "number") setBadgeSizeMM(cfg.badgeSizeMM);
 
-    if (cfg.originIconUrl) setOriginIconUrl(cfg.originIconUrl);
+    if (typeof cfg.originIconUrl === "string") setOriginIconUrl(cfg.originIconUrl);
     if (typeof cfg.originIconSizeMM === "number")
       setOriginIconSizeMM(cfg.originIconSizeMM);
 
     if (typeof cfg.logoSizeMM === "number") setLogoSizeMM(cfg.logoSizeMM);
 
-    if (typeof cfg.count === "number") setCount(cfg.count);
+    if (Number.isFinite(Number(cfg.count))) setCount(Math.max(1, Math.floor(Number(cfg.count))));
     if (typeof cfg.cols === "number") setCols(cfg.cols);
     if (typeof cfg.labelWidthMM === "number")
       setLabelWidthMM(cfg.labelWidthMM);
@@ -529,11 +532,15 @@ export default function LabelMaker() {
       email,
       instagram,
       note,
+      upc,
+      upcSizePercent,
+      upcHeightMM,
       weightPreset,
       weight,
       tolerance,
       origin,
       logoSizeMM,
+      logoUrl,
       count,
       cols,
       labelWidthMM,
@@ -569,17 +576,35 @@ export default function LabelMaker() {
      ПРОЧИЕ ХЕНДЛЕРЫ
      ========================== */
 
+  const handleWeightChange = (value) => {
+    if (value !== weight) {
+      setUpc("");
+      setWeightPreset("custom");
+    }
+    setWeight(value);
+  };
+
   const handleWeightPresetChange = (id) => {
     setWeightPreset(id);
     const preset = WEIGHT_PRESETS.find((p) => p.id === id);
-    if (!preset || id === "custom") return;
+    setUpc(preset?.upc ?? "");
+    if (!preset?.weight) return;
 
-    if (preset.weight) setWeight(preset.weight);
+    setWeight(preset.weight);
     if (preset.tolerance) setTolerance(preset.tolerance);
     if (preset.calories) setCalories(preset.calories);
   };
 
-  const handlePrint = () => window.print();
+  const retail = upc !== "" || weightPreset === "custom";
+  const validUpc = isValidUpcA(upc);
+  const effectiveUpcSize = upcSizePercent || 80;
+  const upcError = upc !== "" && !validUpc
+    ? "Введите 12 цифр UPC‑A с верной контрольной цифрой."
+    : "";
+
+  const handlePrint = () => {
+    if (!upcError) window.print();
+  };
 
   const handleReset = () => {
     localStorage.removeItem(STORAGE_KEY);
@@ -598,13 +623,13 @@ export default function LabelMaker() {
         <div>
           <h1 className="label-title">HB Cookies — генератор этикеток</h1>
           <p className="label-subtitle">
-            Один источник правды: меняете поле в форме — оно применяется ко
-            всем этикеткам.
+            Изменения применяются ко всем этикеткам. Сохранение — по кнопке.
           </p>
         </div>
 
         <div className="label-header-buttons">
-          <button className="btn btn-primary" onClick={handlePrint}>
+          <button className="btn" onClick={handleSaveSettings}>Сохранить настройки</button>
+          <button className="btn btn-primary" onClick={handlePrint} disabled={Boolean(upcError)}>
             Печать
           </button>
           <button className="btn btn-danger" onClick={handleReset}>
@@ -659,6 +684,53 @@ export default function LabelMaker() {
                 Удалить
               </button>
             </div>
+          </Panel>
+
+          <Panel title="Розничный штрихкод">
+            <label className="field">
+              <span className="field-label">UPC‑A</span>
+              <input
+                className="field-input"
+                type="text"
+                inputMode="numeric"
+                value={upc}
+                onChange={event => setUpc(event.target.value.replace(/\s/g, ""))}
+                aria-invalid={Boolean(upcError)}
+                aria-describedby="upc-help"
+              />
+            </label>
+            <p className="upc-help" id="upc-help" role={upcError ? "alert" : undefined}>
+              {upcError || "Выберите пресет по весу или введите 12 цифр вручную. Пустое поле скрывает UPC‑A."}
+            </p>
+            <ul className="upc-catalog">
+              {WEIGHT_PRESETS.filter(preset => preset.upc).map(preset => (
+                <li key={preset.id}>{preset.label} · <code>{preset.upc}</code></li>
+              ))}
+            </ul>
+            <label className="field">
+              <span className="field-label">
+                Ширина с белыми полями · {(37.29 * effectiveUpcSize / 100).toFixed(2)} мм
+              </span>
+              <input type="range" min="1.34" max={Math.max(160, effectiveUpcSize)} step="0.1"
+                aria-label="Ширина UPC-A" value={effectiveUpcSize}
+                onChange={event => setUpcSizePercent(Number(event.target.value))} />
+            </label>
+            <label className="field">
+              <span className="field-label">
+                Высота с цифрами · {(upcHeightMM || 20.856).toFixed(2)} мм
+              </span>
+              <input type="range" min="0.5" max={Math.max(50, upcHeightMM)} step="0.5"
+                aria-label="Высота UPC-A"
+                value={upcHeightMM || 20.856}
+                onChange={event => setUpcHeightMM(Number(event.target.value))} />
+            </label>
+            <AdjustInput label="Ширина UPC‑A, мм"
+              value={Number((37.29 * effectiveUpcSize / 100).toFixed(2))}
+              onChange={value => setUpcSizePercent(value / 37.29 * 100)}
+              step={0.5} min={0.5} />
+            <AdjustInput label="Высота UPC‑A, мм"
+              value={upcHeightMM || 20.856}
+              onChange={setUpcHeightMM} step={0.5} min={0.5} />
           </Panel>
 
           {/* Основные данные */}
@@ -717,19 +789,21 @@ export default function LabelMaker() {
           </Panel>
 
           {/* Контакты */}
-          <Panel title="Контакты и пометки">
+          <Panel title={retail ? "Контакты" : "Контакты и пометки"}>
             <LabeledInput
               label="Website"
               value={website}
               onChange={setWebsite}
             />
             <LabeledInput label="Mail" value={email} onChange={setEmail} />
-            <LabeledInput
-              label="Instagram"
-              value={instagram}
-              onChange={setInstagram}
-            />
-            <LabeledInput label="Примечание" value={note} onChange={setNote} />
+            {!retail && (<>
+              <LabeledInput
+                label="Instagram"
+                value={instagram}
+                onChange={setInstagram}
+              />
+              <LabeledInput label="Примечание" value={note} onChange={setNote} />
+            </>)}
           </Panel>
 
           <Panel title="Размер текста">
@@ -798,20 +872,22 @@ export default function LabelMaker() {
             />
 
             <AdjustInput
-              label="Низ этикетки"
+              label={retail ? "Происхождение" : "Низ этикетки"}
               value={fontSizes.footer}
               onChange={(v) => setFontSizes((p) => ({ ...p, footer: v }))}
               step={0.2}
               min={3}
             />
 
-            <AdjustInput
-              label="Примечание"
-              value={fontSizes.note}
-              onChange={(v) => setFontSizes((p) => ({ ...p, note: v }))}
-              step={0.2}
-              min={3}
-            />
+            {!retail && (<>
+              <AdjustInput
+                label="Примечание"
+                value={fontSizes.note}
+                onChange={(v) => setFontSizes((p) => ({ ...p, note: v }))}
+                step={0.2}
+                min={3}
+              />
+            </>)}
           </Panel>
 
           {/* Вес и происхождение */}
@@ -820,9 +896,11 @@ export default function LabelMaker() {
               <div className="field-label">Пресет по весу</div>
               <select
                 className="field-input"
-                value={weightPreset}
+                value={upc || weightPreset === "custom" ? weightPreset : ""}
+                aria-label="Пресет по весу"
                 onChange={(e) => handleWeightPresetChange(e.target.value)}
               >
+                <option value="" disabled>Выберите вес товара</option>
                 {WEIGHT_PRESETS.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.label}
@@ -831,7 +909,7 @@ export default function LabelMaker() {
               </select>
             </div>
 
-            <LabeledInput label="Вес" value={weight} onChange={setWeight} />
+            <LabeledInput label="Вес" value={weight} onChange={handleWeightChange} />
             <LabeledInput
               label="Допуск веса"
               value={tolerance}
@@ -847,22 +925,18 @@ export default function LabelMaker() {
               value={origin}
               onChange={setOrigin}
             />
-            <LabeledInput
-              label="URL иконки происхождения"
-              value={originIconUrl}
-              onChange={setOriginIconUrl}
-            />
-            <AdjustInput
-              label="Размер иконки происхождения, мм"
-              value={originIconSizeMM}
-              onChange={setOriginIconSizeMM}
-              step={1}
-              min={2}
-            />
-             <div className="hint">
-              По умолчанию используется файл{" "}
-              <code>public/HardCanada-NoBack.png</code>. Можно заменить URL на любой другой.
-            </div>
+              <LabeledInput
+                label="URL иконки происхождения"
+                value={originIconUrl}
+                onChange={setOriginIconUrl}
+              />
+              <AdjustInput
+                label="Размер иконки происхождения, мм"
+                value={originIconSizeMM}
+                onChange={setOriginIconSizeMM}
+                step={0.5}
+                min={0.5}
+              />
           </Panel>
 
           {/* Логотип / QR */}
@@ -873,17 +947,12 @@ export default function LabelMaker() {
               onChange={setLogoUrl}
             />
             <AdjustInput
-              label="Размер логотипа, мм"
+              label="Размер QR, мм"
               value={logoSizeMM}
               onChange={setLogoSizeMM}
-              step={1}
-              min={8}
+              step={0.5}
+              min={0.5}
             />
-            <div className="hint">
-              По умолчанию используется файл{" "}
-              <code>public/qr-code.png</code>. Можно заменить URL на любой
-              другой.
-            </div>
           </Panel>
 
           <Panel title="Доп. значок (NutFree)">
@@ -896,12 +965,9 @@ export default function LabelMaker() {
               label="Размер значка, мм"
               value={badgeSizeMM}
               onChange={setBadgeSizeMM}
-              step={1}
-              min={8}
+              step={0.5}
+              min={0.5}
             />
-            <div className="hint">
-              Сюда можно указать, например, иконку <code>NutsFREE.png</code>, vegan и т.п.
-            </div>
           </Panel>
 
           {/* Раскладка / калибровка */}
@@ -910,7 +976,7 @@ export default function LabelMaker() {
               type="number"
               label="Количество этикеток"
               value={String(count)}
-              onChange={setCount}
+              onChange={value => setCount(Math.max(1, Math.floor(Number(value) || 1)))}
             />
             <LabeledInput
               type="number"
@@ -925,7 +991,7 @@ export default function LabelMaker() {
                 label="Ширина этикетки, мм"
                 value={String(labelWidthMM)}
                 onChange={(v) =>
-                  setLabelWidthMM(Math.max(20, Number(v) || 20))
+                  setLabelWidthMM(Math.max(0.5, Number(v) || 0.5))
                 }
               />
               <LabeledInput
@@ -933,7 +999,7 @@ export default function LabelMaker() {
                 label="Высота этикетки, мм"
                 value={String(labelHeightMM)}
                 onChange={(v) =>
-                  setLabelHeightMM(Math.max(20, Number(v) || 20))
+                  setLabelHeightMM(Math.max(0.5, Number(v) || 0.5))
                 }
               />
             </div>
@@ -967,16 +1033,12 @@ export default function LabelMaker() {
               min={0}
             />
 
-            <div className="hint">
-              Для калибровки распечатай пустые рамки и подгони отступы под лист
-              наклеек.
-            </div>
           </Panel>
         </div>
 
         {/* ПРЕДПРОСМОТР / ПЕЧАТЬ */}
         <div className="label-preview">
-          <div className="label-sheet">
+          <div className={`label-sheet${upcError ? " print-hide" : ""}`}>
             <div
               className="label-grid"
               style={{
@@ -1001,11 +1063,15 @@ export default function LabelMaker() {
                   email={email}
                   instagram={instagram}
                   note={note}
+                  retail={retail}
+                  upc={validUpc ? upc : ""}
+                  upcSizePercent={effectiveUpcSize}
+                  upcHeightMM={upcHeightMM || 20.856}
                   weight={weight}
                   tolerance={tolerance}
                   origin={origin}
                   mfgDateFormatted={mfgDateFormatted}
-                  logoUrl={logoUrl || DEFAULT_LOGO_URL}
+                  logoUrl={logoUrl}
                   logoSizeMM={logoSizeMM}
                   widthMM={labelWidthMM}
                   heightMM={labelHeightMM}
@@ -1074,11 +1140,11 @@ function ReadOnlyField({ label, value }) {
   );
 }
 
-function AdjustInput({ label, value, onChange, step = 0.5, min = 0 }) {
+function AdjustInput({ label, value, onChange, step = 0.5, min = 0, max = Infinity }) {
   const num = Number(value) || 0;
 
   const update = (next) => {
-  const raw = Math.max(min, Number(next));
+  const raw = Math.min(max, Math.max(min, Number(next)));
   const rounded = Number(raw.toFixed(2)); // ← ВОТ ЭТО ВАЖНО
   onChange(rounded);
 };
@@ -1100,10 +1166,13 @@ function AdjustInput({ label, value, onChange, step = 0.5, min = 0 }) {
           value={String(num)}
           onChange={(e) => update(e.target.value)}
           step={step}
+          min={min}
+          max={Number.isFinite(max) ? max : undefined}
         />
         <button
           type="button"
           className="btn btn-small"
+          disabled={num >= max}
           onClick={() => update(num + step)}
         >
           +
@@ -1127,6 +1196,10 @@ function LabelCard({
   email,
   instagram,
   note,
+  upc,
+  retail,
+  upcSizePercent,
+  upcHeightMM,
   weight,
   tolerance,
   origin,
@@ -1141,9 +1214,22 @@ function LabelCard({
   originIconSizeMM,
   fontSizes,
 }) {
+  const weightBlock = (
+    <div className="hb-label-weight">
+      <div className="hb-label-weight-main"
+        style={{ fontSize: `${fontSizes?.weight ?? DEFAULT_FONT_SIZES.weight}px` }}>
+        {weight}
+      </div>
+      <div className="hb-label-weight-tolerance"
+        style={{ fontSize: `${fontSizes?.tolerance ?? DEFAULT_FONT_SIZES.tolerance}px` }}>
+        {tolerance}
+      </div>
+    </div>
+  );
+
   return (
     <div
-      className="hb-label-card"
+      className={`hb-label-card${retail ? " hb-label-card-retail" : ""}`}
       style={{ width: `${widthMM}mm`, height: `${heightMM}mm` }}
     >
       {/* верх */}
@@ -1198,9 +1284,19 @@ function LabelCard({
             <br />
             {`Mail: ${email}`}
           </div>
+          {retail && origin && (
+            <div className="hb-label-retail-origin"
+              style={{ fontSize: `${fontSizes?.footer ?? DEFAULT_FONT_SIZES.footer}px` }}>
+              <span>{origin}</span>
+              {originIconUrl && (
+                <img className="hb-origin-icon" src={originIconUrl} alt="Origin"
+                  style={{ width: `${originIconSizeMM}mm` }} />
+              )}
+            </div>
+          )}
         </div>
 
-        {badgeUrl && (
+        {!retail && badgeUrl && (
           <div className="hb-label-body-center">
             <div
               className="hb-label-badge"
@@ -1209,49 +1305,38 @@ function LabelCard({
                 height: `${badgeSizeMM}mm`,
               }}
             >
-              <img src={badgeUrl} alt="Badge" />
+              <img src={badgeUrl} alt={badgeUrl === DOP_LOGO_URL ? "NUTS FREE" : "Значок продукта"} />
             </div>
           </div>
         )}
 
-        <div className="hb-label-body-right">
-          {logoUrl && (
-            <div
-              className="hb-label-qr"
-              style={{
-                width: `${logoSizeMM}mm`,
-                height: `${logoSizeMM}mm`,
-              }}
-            >
-              <img src={logoUrl} alt="QR" />
-            </div>
-          )}
+        {!retail && (
+          <div className="hb-label-body-right">
+            {!retail && logoUrl && (
+              <div
+                className="hb-label-qr"
+                style={{
+                  width: `${logoSizeMM}mm`,
+                  height: `${logoSizeMM}mm`,
+                }}
+              >
+                <img src={logoUrl} alt="QR" />
+              </div>
+            )}
 
-          <div className="hb-label-weight">
-          <div
-            className="hb-label-weight-main"
-            style={{ fontSize: `${fontSizes?.weight ?? DEFAULT_FONT_SIZES.weight}px` }}
-          >
-            {weight}
-            </div>
-            <div
-              className="hb-label-weight-tolerance"
-              style={{ fontSize: `${fontSizes?.tolerance ?? DEFAULT_FONT_SIZES.tolerance}px` }}
-            >
-              {tolerance}
-            </div>
+            {weightBlock}
           </div>
-        </div>
+        )}
       </div>
 
       {/* низ */}
-      <div className="hb-label-footer">
-        {instagram && (
+      {!retail && <div className="hb-label-footer">
+        {!retail && instagram && (
           <div style={{ fontSize: `${fontSizes?.footer ?? DEFAULT_FONT_SIZES.footer}px` }}>
             {instagram}
           </div>
                 )}
-        {/* ⭐ NEW — текст + иконка происхождения в одной строке */}
+        {!retail && (
         <div
           className="hb-origin"
           style={{ fontSize: `${fontSizes?.footer ?? DEFAULT_FONT_SIZES.footer}px` }}
@@ -1267,7 +1352,8 @@ function LabelCard({
           )}
         </div>
 
-        {note && (
+        )}
+        {!retail && note && (
           <div
             className="hb-label-note"
             style={{ fontSize: `${fontSizes?.note ?? DEFAULT_FONT_SIZES.note}px` }}
@@ -1275,7 +1361,32 @@ function LabelCard({
             {note}
           </div>
         )}
-      </div>
+      </div>}
+      {retail && (
+        <div className="hb-label-retail-barcode">
+          {logoUrl && (
+            <img className="hb-label-retail-qr" src={logoUrl}
+              alt="QR" style={{ width: `${logoSizeMM}mm` }} />
+          )}
+          {upc ? (
+            <UpcA value={upc} sizePercent={upcSizePercent} heightMM={upcHeightMM} />
+          ) : (
+            <div className="hb-label-upc" aria-hidden="true"
+              style={{
+                width: `${37.29 * upcSizePercent / 100}mm`,
+                height: `${upcHeightMM}mm`,
+              }} />
+          )}
+          <div className="hb-label-retail-weight">
+            {badgeUrl && (
+              <img className="hb-label-retail-badge" src={badgeUrl}
+                alt={badgeUrl === DOP_LOGO_URL ? "NUTS FREE" : "Значок продукта"}
+                style={{ width: `${badgeSizeMM}mm` }} />
+            )}
+            {weightBlock}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

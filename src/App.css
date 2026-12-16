@@ -66,17 +66,32 @@ p {
   margin-top: 20px;
   width: 210mm;
   height: 297mm;
-  border: 2px solid black;
+  border: none;
+  outline: 2px solid black;
   border-radius: 10px;
   background: #ffffff;
 }
 
-.container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  margin-top: 2px;
-  margin-left: 2px;
+.page > .container {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), var(--shape-width));
+  grid-template-rows: repeat(
+    var(--rows),
+    calc(var(--shape-height) + var(--shape-top-margin))
+  );
+  justify-content: space-evenly;
+  align-content: start;
+  row-gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 2mm;
+}
+
+.page > .container > .rectangle {
+  width: var(--shape-width);
+  height: var(--shape-height);
+  min-width: 0;
+  margin: var(--shape-top-margin) 0 0;
 }
 
 /* Базовый прямоугольник для любого шаблона */
@@ -311,6 +326,14 @@ p {
   margin: 40px auto;
 }
 
+.square-287 {
+  border: 2px solid red;
+  width: 287px;
+  height: 287px;
+  border-radius: 37.7953px;
+  margin: 25px 40px;
+}
+
 .rectangle-square118 {
   border: 2px solid red;
   width: 375px;
@@ -340,6 +363,70 @@ p {
   margin: 110px 40px 2px 40px;
 }
 
+.christmas-ornament {
+  --ear-width: 30mm;
+  --ear-height: 14.7467mm;
+  --ornament-diameter: 418px;
+  --ornament-stroke: 2px;
+  border: none;
+  border-radius: 0;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%20100V50A50%2050%200%200%201%20100%2050V100Z%22%20fill%3D%22white%22%2F%3E%3C%2Fsvg%3E")
+      top center / var(--ear-width) calc(var(--ear-height) + 3mm) no-repeat,
+    radial-gradient(circle closest-side, #000 99.8%, transparent 100%) bottom
+      center / var(--ornament-diameter) var(--ornament-diameter) no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%20100V50A50%2050%200%200%201%20100%2050V100Z%22%20fill%3D%22white%22%2F%3E%3C%2Fsvg%3E")
+      top center / var(--ear-width) calc(var(--ear-height) + 3mm) no-repeat,
+    radial-gradient(circle closest-side, #000 99.8%, transparent 100%) bottom
+      center / var(--ornament-diameter) var(--ornament-diameter) no-repeat;
+}
+
+/* The same mask clips the photograph and the red contour. */
+.christmas-ornament::before,
+.christmas-ornament::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.christmas-ornament::before {
+  width: var(--ornament-diameter);
+  height: var(--ornament-diameter);
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border: var(--ornament-stroke) solid red;
+  border-radius: 50%;
+  clip-path: polygon(
+    0 0,
+    calc(50% - var(--ear-width) / 2) 0,
+    calc(50% - var(--ear-width) / 2) 3mm,
+    calc(50% + var(--ear-width) / 2) 3mm,
+    calc(50% + var(--ear-width) / 2) 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+
+.christmas-ornament::after {
+  width: var(--ear-width);
+  height: calc(var(--ear-height) + 3mm);
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border: var(--ornament-stroke) solid red;
+  border-bottom: none;
+  border-radius: 50% 50% 0 0;
+}
+
+.christmas-ornament.hide-borders::before,
+.christmas-ornament.hide-borders::after {
+  display: none;
+}
+
 .rectangle-pasha {
   display: inline-block;
   width: 374px;
@@ -356,6 +443,14 @@ p {
   border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
   border: 2px solid red;
   margin: 8px 12px 4px 20px;
+}
+
+.paint-circle {
+  border: 2px solid red;
+  width: 195px;
+  height: 195px;
+  border-radius: 50%;
+  margin: 20px 24px 2px 35px;
 }
 
 /* Верхнее меню вкладок (как было) */
@@ -402,10 +497,19 @@ p {
 
   .page {
     border: none;
+    outline: none;
     width: 210mm;
     height: 297mm;
     margin: 0;
-    page-break-after: always;
+    page-break-after: auto;
+    break-after: auto;
+    overflow: hidden;
+  }
+
+  .page .rectangle {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    transition: none;
   }
 
   body {

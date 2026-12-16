@@ -16,24 +16,23 @@ const getDefaultImage = () => ({
 const createEmptyImages = (count) =>
   Array.from({ length: count }, () => getDefaultImage());
 
-const useImageLogic = () => {
+const useImageLogic = (initialCount = 2) => {
   const [images, setImages] = useState(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((data) => ({
+          return Array.from({ length: initialCount }, (_, index) => ({
             ...getDefaultImage(),
-            ...data, // showBorders, size, position, flipped
+            ...parsed[index], // showBorders, size, position, flipped
           }));
         }
-      } catch (err) {
-        console.error("Ошибка чтения из localStorage:", err);
       }
+    } catch (err) {
+      console.error("Ошибка чтения из localStorage:", err);
     }
-    // по умолчанию 6 слотов
-    return createEmptyImages(6);
+    return createEmptyImages(initialCount);
   });
 
   const [activeIndex, setActiveIndex] = useState(null);
